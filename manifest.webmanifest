@@ -1,0 +1,30 @@
+{
+  "name": "Fluency60 — B1 to B2 English",
+  "short_name": "Fluency60",
+  "description": "A 60-day B1 to B2 English learning path with daily vocabulary, 30 essential phrasal verbs, mistake-fix drills, and spaced review.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F7F9",
+  "theme_color": "#3B5BDB",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
