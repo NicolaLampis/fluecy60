@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fluency60 — B1 to B2 English</title>
+  <meta name="description" content="A 60-day B1 to B2 English learning app for iPhone and iPad with daily vocabulary, 30 essential phrasal verbs, mistake-fix drills, and spaced review." />
+
+  <!-- iOS & iPadOS PWA support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Fluency60" />
+  <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0E1117" media="(prefers-color-scheme: dark)" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- iPad / Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">F60</div>
+        <div>
+          <div class="brand-name">Fluency60</div>
+          <div class="brand-sub">B1 → B2 Path</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" data-tab="today">
+          <span class="nav-icon" aria-hidden="true">☀️</span>
+          <span>Today</span>
+        </button>
+        <button class="nav-item" data-tab="path">
+          <span class="nav-icon" aria-hidden="true">🗺️</span>
+          <span>60-Day Path</span>
+        </button>
+        <button class="nav-item" data-tab="mistakes">
+          <span class="nav-icon" aria-hidden="true">🎯</span>
+          <span>Fix Mistakes</span>
+          <span class="nav-badge hidden" id="sidebarMistakeBadge">0</span>
+        </button>
+        <button class="nav-item" data-tab="review">
+          <span class="nav-icon" aria-hidden="true">🗂️</span>
+          <span>Review</span>
+        </button>
+        <button class="nav-item" data-tab="progress">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span>Progress</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-stat">
+          <span class="mini-stat-label">Streak</span>
+          <strong id="sidebarStreak">0 days</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Completed</span>
+          <strong id="sidebarCompleted">0 / 60</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="mobile-brand">Fluency60</span>
+          <span class="topbar-title" id="topbarTitle">Today</span>
+        </div>
+        <div class="topbar-right">
+          <span class="pill pill-amber" id="topbarStreak" title="Study streak">🔥 0</span>
+          <span class="pill pill-indigo" id="topbarLevel">B1 → B2</span>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent" tabindex="-1"></main>
+    </div>
+
+    <!-- iPhone Bottom Tab Bar -->
+    <nav class="tabbar" id="tabbarNav" aria-label="Mobile Navigation">
+      <button class="tab-item active" data-tab="today">
+        <span class="tab-icon" aria-hidden="true">☀️</span>
+        <span>Today</span>
+      </button>
+      <button class="tab-item" data-tab="path">
+        <span class="tab-icon" aria-hidden="true">🗺️</span>
+        <span>Path</span>
+      </button>
+      <button class="tab-item" data-tab="mistakes">
+        <span class="tab-icon" aria-hidden="true">🎯</span>
+        <span>Mistakes</span>
+        <span class="tab-badge hidden" id="tabMistakeBadge">0</span>
+      </button>
+      <button class="tab-item" data-tab="review">
+        <span class="tab-icon" aria-hidden="true">🗂️</span>
+        <span>Review</span>
+      </button>
+      <button class="tab-item" data-tab="progress">
+        <span class="tab-icon" aria-hidden="true">📊</span>
+        <span>Progress</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Focused Quiz / Drill Modal -->
+  <dialog id="quizDialog" class="quiz-dialog" aria-labelledby="quizTitle">
+    <div class="quiz-shell" id="quizShell"></div>
+  </dialog>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
