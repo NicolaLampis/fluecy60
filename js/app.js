@@ -1,4 +1,4 @@
-import { STAGES, WRITING_PILLARS, DAYS, ALL_VOCAB, PHRASAL_VERBS, IRREGULAR_VERBS, DAY_MAP, PV_MAP, IV_MAP, VOCAB_MAP } from './curriculum.js';
+import { STAGES, WRITING_PILLARS, CONNECTOR_FAMILIES, DAYS, ALL_VOCAB, PHRASAL_VERBS, IRREGULAR_VERBS, DAY_MAP, PV_MAP, IV_MAP, VOCAB_MAP } from './curriculum.js';
 import {
   loadState, saveState, markVocabLearned, markPVLearned, markIVLearned, markWritingPracticed,
   recordMistake, recordMistakeSuccess, completeDay, rateFlashcard,
@@ -11,7 +11,8 @@ import {
 
 let state = loadState();
 let activeTab = 'today';
-let reviewSubTab = 'flashcards'; // 'flashcards' | 'lessons' | 'writing' | 'lexicon'
+let reviewSubTab = 'flashcards'; // 'flashcards' | 'lessons' | 'connectors' | 'writing' | 'lexicon'
+let connectorFamilyFilter = 'all'; // 'all' | 'coordinating' | 'subordinating' | 'discourse' | 'phrase'
 let mistakeFilter = 'all';       // 'all' | 'vocab' | 'pv' | 'grammar' | 'writing'
 let lexiconQuery = '';
 let lexiconType = 'all';         // 'all' | 'vocab' | 'pv'
@@ -65,6 +66,13 @@ function getActiveMistakes(filter = 'all') {
 
 function getFixedMistakes() {
   return Object.values(state.mistakes).filter(m => m.status === 'fixed');
+}
+
+function getConnectorPillClass(familyId) {
+  if (familyId === 'coordinating') return 'pill-indigo';
+  if (familyId === 'subordinating') return 'pill-emerald';
+  if (familyId === 'discourse') return 'pill-amber';
+  return 'pill-rose';
 }
 
 function updateChrome() {
@@ -127,6 +135,7 @@ function renderToday() {
   const wRes = writingFeedback[dayData.day] || null;
   const ivList = dayData.irregularVerbs || [];
   const tenseList = dayData.tenseExercises || [];
+  const conn = dayData.connector;
 
   return `
     <div class="stack">
@@ -183,6 +192,37 @@ function renderToday() {
         </div>
         <div class="tip-box"><strong>Quick Tip:</strong> ${escapeHTML(dayData.lesson.tip)}</div>
       </section>
+
+      <!-- Connector of the Day (4 Families) -->
+      ${conn ? `
+        <section class="card stack" style="gap:10px;">
+          <div class="between">
+            <div class="row" style="gap:8px;">
+              <span class="pill ${getConnectorPillClass(conn.familyId)}">${escapeHTML(conn.familyName)}</span>
+              <span class="pill pill-muted">${escapeHTML(conn.function)}</span>
+            </div>
+            <button class="btn-icon" data-speak="${escapeHTML(`${conn.word}. ${conn.examples[0]} ${conn.examples[1]}`)}" title="Listen to both examples" aria-label="Listen to connector examples">🔊</button>
+          </div>
+          <div class="between">
+            <div>
+              <div class="section-sub" style="margin-bottom:2px;">Connector of the Day</div>
+              <strong style="font-size:21px;letter-spacing:-0.01em;">${escapeHTML(conn.word)}</strong>
+            </div>
+            <span class="connector-pattern">${escapeHTML(conn.pattern)}</span>
+          </div>
+          <div class="connector-examples">
+            <div class="connector-ex">
+              <span class="connector-ex-num">1</span>
+              <span>${escapeHTML(conn.examples[0])}</span>
+            </div>
+            <div class="connector-ex">
+              <span class="connector-ex-num">2</span>
+              <span>${escapeHTML(conn.examples[1])}</span>
+            </div>
+          </div>
+          <div class="tip-box"><strong>Watch out:</strong> ${escapeHTML(conn.watchOut)}</div>
+        </section>
+      ` : ''}
 
       <!-- 2. 5 Daily Vocabulary Words -->
       <div class="section-head">
@@ -667,6 +707,62 @@ function renderReview() {
         }).join('')}
       </div>
     `;
+  } else if (reviewSubTab === 'connectors') {
+    const filteredDays = DAYS.filter(d => d.connector && (connectorFamilyFilter === 'all' || d.connector.familyId === connectorFamilyFilter));
+    bodyHTML = `
+      <div class="card stack" style="gap:10px;">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:17px;">Connectors — The 4 Families</h2>
+          <div class="section-sub">One connector per lesson (60 total), each with 2 real-world examples.</div>
+        </div>
+        <div class="study-grid">
+          ${CONNECTOR_FAMILIES.map(f => `
+            <div class="family-summary-card">
+              <div class="between" style="margin-bottom:4px;">
+                <span class="pill ${getConnectorPillClass(f.id)}">${escapeHTML(f.name)}</span>
+                <span class="section-sub">${escapeHTML(f.badge)}</span>
+              </div>
+              <p style="margin:4px 0 6px;font-size:13.5px;line-height:1.45;">${escapeHTML(f.rule)}</p>
+              <div class="connector-pattern" style="font-size:12px;">${escapeHTML(f.pattern)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="row" style="margin-top:4px;">
+          <div class="segmented" style="flex-wrap:wrap;">
+            <button class="${connectorFamilyFilter === 'all' ? 'active' : ''}" data-conn-fam="all">All (60)</button>
+            ${CONNECTOR_FAMILIES.map(f => `
+              <button class="${connectorFamilyFilter === f.id ? 'active' : ''}" data-conn-fam="${f.id}">${escapeHTML(f.short)}</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="section-sub">Showing ${filteredDays.length} connectors</div>
+      <div class="study-grid">
+        ${filteredDays.map(d => {
+          const c = d.connector;
+          return `
+            <article class="word-card">
+              <div class="between">
+                <div>
+                  <span class="word-title">${escapeHTML(c.word)}</span>
+                  <span class="section-sub" style="margin-left:6px;">Day ${d.day}</span>
+                </div>
+                <div class="row" style="gap:6px;">
+                  <span class="pill ${getConnectorPillClass(c.familyId)}">${escapeHTML(c.familyShort)}</span>
+                  <button class="btn-icon" data-speak="${escapeHTML(`${c.word}. ${c.examples[0]} ${c.examples[1]}`)}" aria-label="Listen">🔊</button>
+                </div>
+              </div>
+              <div class="connector-pattern">${escapeHTML(c.pattern)}</div>
+              <div class="connector-examples">
+                <div class="connector-ex"><span class="connector-ex-num">1</span><span>${escapeHTML(c.examples[0])}</span></div>
+                <div class="connector-ex"><span class="connector-ex-num">2</span><span>${escapeHTML(c.examples[1])}</span></div>
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
   } else if (reviewSubTab === 'writing') {
     bodyHTML = `
       <div class="card between">
@@ -781,6 +877,7 @@ function renderReview() {
         <div class="segmented" style="flex-wrap:wrap;">
           <button class="${reviewSubTab === 'flashcards' ? 'active' : ''}" data-review-sub="flashcards">Flashcards</button>
           <button class="${reviewSubTab === 'lessons' ? 'active' : ''}" data-review-sub="lessons">Past Lessons</button>
+          <button class="${reviewSubTab === 'connectors' ? 'active' : ''}" data-review-sub="connectors">Connectors</button>
           <button class="${reviewSubTab === 'writing' ? 'active' : ''}" data-review-sub="writing">Writing Guide</button>
           <button class="${reviewSubTab === 'lexicon' ? 'active' : ''}" data-review-sub="lexicon">Lexicon</button>
         </div>
@@ -1265,6 +1362,12 @@ function bindViewEvents() {
     btn.onclick = () => {
       reviewSubTab = btn.dataset.reviewSub;
       if (reviewSubTab === 'flashcards') rebuildFlashcardQueue();
+      render();
+    };
+  });
+  $$('[data-conn-fam]', root).forEach(btn => {
+    btn.onclick = () => {
+      connectorFamilyFilter = btn.dataset.connFam;
       render();
     };
   });

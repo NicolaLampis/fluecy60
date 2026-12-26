@@ -662,6 +662,52 @@ button, input, select, textarea {
   font-size: 14px;
 }
 
+.connector-pattern {
+  font-size: 12.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+
+.connector-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.connector-ex {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--surface-subtle);
+  padding: 9px 11px;
+  border-radius: 10px;
+}
+
+.connector-ex-num {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  margin-top: 1px;
+}
+
+.family-summary-card {
+  background: var(--surface-subtle);
+  border-radius: 12px;
+  padding: 12px;
+}
+
 /* Stats Grid */
 .stats-grid {
   display: grid;
