@@ -434,9 +434,14 @@ button, input, select, textarea {
 }
 .compare-b1 { background: var(--rose-soft); }
 .compare-b2 { background: var(--emerald-soft); }
+.compare-tense-a { background: var(--accent-soft); }
+.compare-tense-b { background: var(--amber-soft); }
 .compare-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; display: block; }
 .compare-b1 .compare-label { color: var(--rose); }
 .compare-b2 .compare-label { color: var(--emerald); }
+.compare-tense-a .compare-label { color: var(--accent); }
+.compare-tense-b .compare-label { color: var(--amber); }
+.tense-comp-ex { font-weight: 600; font-size: 13.5px; color: var(--text); }
 
 .tip-box {
   background: var(--surface-subtle);

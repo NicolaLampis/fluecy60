@@ -1,4 +1,4 @@
-import { STAGES, WRITING_PILLARS, CONNECTOR_FAMILIES, DAYS, ALL_VOCAB, PHRASAL_VERBS, IRREGULAR_VERBS, DAY_MAP, PV_MAP, IV_MAP, VOCAB_MAP } from './curriculum.js';
+import { STAGES, WRITING_PILLARS, CONNECTOR_FAMILIES, TENSE_COMPARISONS, DAYS, ALL_VOCAB, PHRASAL_VERBS, IRREGULAR_VERBS, DAY_MAP, PV_MAP, IV_MAP, VOCAB_MAP } from './curriculum.js';
 import {
   loadState, saveState, markVocabLearned, markPVLearned, markIVLearned, markWritingPracticed,
   recordMistake, recordMistakeSuccess, completeDay, rateFlashcard,
@@ -137,6 +137,7 @@ function renderToday() {
   const wRes = writingFeedback[dayData.day] || null;
   const ivList = dayData.irregularVerbs || [];
   const tenseList = dayData.tenseExercises || [];
+  const tenseComp = dayData.tenseComparison;
   const conn = dayData.connector;
 
   return `
@@ -328,90 +329,59 @@ function renderToday() {
         </section>
       ` : ''}
 
-      <!-- 5. 4 Daily Verb Tense Exercises (2 Multiple Choice + Active Conjugation + Spot the Tense Error) -->
+      <!-- 5. Similar-Tense Comparison + 6 Typed Verb Tense Exercises -->
       ${tenseList.length > 0 ? `
         <div class="section-head">
           <h2>5 · Daily Verb Tense Exercises</h2>
-          <span class="section-sub">${tenseList.length} varied drills · Choice, Active Typing & Error Spotting</span>
+          <span class="section-sub">6 typed-completion drills · Similar-tense comparisons</span>
         </div>
+        ${tenseComp ? `
+          <section class="card stack" style="gap:10px;">
+            <div class="between">
+              <span class="pill pill-indigo">Tense Comparison</span>
+              <strong style="font-size:16px;">${escapeHTML(tenseComp.title)}</strong>
+            </div>
+            <div class="compare-grid" style="margin:0;">
+              <div class="compare-box compare-tense-a">
+                <span class="compare-label">${escapeHTML(tenseComp.tenseA.name)}</span>
+                <div style="font-size:13.5px;margin-bottom:6px;">${escapeHTML(tenseComp.tenseA.when)}</div>
+                <div class="tense-comp-ex">“${escapeHTML(tenseComp.tenseA.example)}”</div>
+              </div>
+              <div class="compare-box compare-tense-b">
+                <span class="compare-label">${escapeHTML(tenseComp.tenseB.name)}</span>
+                <div style="font-size:13.5px;margin-bottom:6px;">${escapeHTML(tenseComp.tenseB.when)}</div>
+                <div class="tense-comp-ex">“${escapeHTML(tenseComp.tenseB.example)}”</div>
+              </div>
+            </div>
+            <div class="tip-box"><strong>Quick Rule:</strong> ${escapeHTML(tenseComp.tip)}</div>
+          </section>
+        ` : ''}
         <section class="study-grid">
           ${tenseList.map((tq, idx) => {
             const ans = inlineTenseAnswers[tq.id];
-            if (tq.kind === 'type_tense') {
-              const draft = inlineTenseDrafts[tq.id] || '';
-              const showHint = Boolean(inlineTenseHints[tq.id]);
-              return `
-                <article class="card stack" style="gap:10px;">
-                  <div class="between">
-                    <span class="pill pill-indigo">Exercise ${idx + 1} · ${escapeHTML(tq.tenseLabel)}</span>
-                    ${ans ? `<span class="pill ${ans.isCorrect ? 'pill-emerald' : 'pill-rose'}">${ans.isCorrect ? '✓ Correct' : '✕ Saved to Mistakes'}</span>` : `<span class="pill pill-muted">Cue: ${escapeHTML(tq.timeCue)}</span>`}
-                  </div>
-                  <p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.45;white-space:pre-line;">${escapeHTML(tq.prompt)}</p>
-                  ${showHint && !ans ? `<div class="tip-box" style="font-size:13px;"><strong>Hint:</strong> ${escapeHTML(tq.hint)}</div>` : ''}
-                  <div class="row" style="gap:8px;">
-                    <input type="text" class="input" style="flex:1;min-width:150px;" placeholder="Type verb tense..." value="${escapeHTML(ans ? ans.typedValue : draft)}" data-tense-type-input="${tq.id}" ${ans ? 'disabled' : ''} autocomplete="off" autocapitalize="none" />
-                    ${!ans ? `
-                      <button class="btn btn-primary btn-sm" data-tense-type-check="${tq.id}">Check</button>
-                      ${!showHint ? `<button class="btn btn-secondary btn-sm" data-tense-type-hint="${tq.id}">Hint</button>` : ''}
-                    ` : ''}
-                  </div>
-                  ${ans ? `
-                    <div class="feedback-box ${ans.isCorrect ? 'ok' : 'bad'}" style="font-size:13.5px;">
-                      <strong>${ans.isCorrect ? `✓ "${escapeHTML(tq.displayAnswer)}"` : `✕ Answer: "${escapeHTML(tq.displayAnswer)}"`}</strong>
-                      <div style="margin-top:3px;">${escapeHTML(tq.explanation)}</div>
-                    </div>
-                  ` : ''}
-                </article>
-              `;
-            }
-
-            if (tq.kind === 'spot_error') {
-              return `
-                <article class="card stack" style="gap:10px;">
-                  <div class="between">
-                    <span class="pill pill-rose">Exercise ${idx + 1} · ${escapeHTML(tq.tenseLabel)}</span>
-                    ${ans ? `<span class="pill ${ans.isCorrect ? 'pill-emerald' : 'pill-rose'}">${ans.isCorrect ? '✓ Spotted!' : '✕ Saved to Mistakes'}</span>` : ''}
-                  </div>
-                  <p style="margin:0;font-size:14px;color:var(--text-muted);">${escapeHTML(tq.prompt)}</p>
-                  <div class="spot-segments">
-                    ${tq.segments.map((seg, segIdx) => {
-                      let cls = 'spot-seg';
-                      if (ans) {
-                        if (segIdx === tq.errorIndex) cls += ' correct';
-                        else if (segIdx === ans.selectedIdx) cls += ' wrong';
-                      }
-                      return `<button class="${cls}" data-spot-id="${tq.id}" data-spot-idx="${segIdx}" ${ans ? 'disabled' : ''}>${escapeHTML(seg)}</button>`;
-                    }).join('')}
-                  </div>
-                  ${ans ? `
-                    <div class="feedback-box ${ans.isCorrect ? 'ok' : 'bad'}" style="font-size:13.5px;">
-                      <strong>Fix:</strong> “${escapeHTML(tq.correction)}”
-                      <div style="margin-top:3px;">${escapeHTML(tq.explanation)}</div>
-                    </div>
-                  ` : ''}
-                </article>
-              `;
-            }
-
-            // Default: Multiple Choice (Exercises 1 & 2)
+            const draft = inlineTenseDrafts[tq.id] || '';
+            const showHint = Boolean(inlineTenseHints[tq.id]);
             return `
               <article class="card stack" style="gap:10px;">
                 <div class="between">
-                  <span class="pill pill-amber">Exercise ${idx + 1} · ${escapeHTML(tq.tenseLabel)}</span>
-                  ${ans ? `<span class="pill ${ans.isCorrect ? 'pill-emerald' : 'pill-rose'}">${ans.isCorrect ? '✓ Correct' : '✕ Saved to Mistakes'}</span>` : ''}
+                  <span class="pill ${idx === 2 || idx === 3 ? 'pill-indigo' : 'pill-amber'}">Exercise ${idx + 1} · ${escapeHTML(tq.tenseLabel)}</span>
+                  ${ans ? `<span class="pill ${ans.isCorrect ? 'pill-emerald' : 'pill-rose'}">${ans.isCorrect ? '✓ Correct' : '✕ Saved to Mistakes'}</span>` : `<span class="pill pill-muted">Cue: ${escapeHTML(tq.timeCue)}</span>`}
                 </div>
                 <p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.45;white-space:pre-line;">${escapeHTML(tq.prompt)}</p>
-                <div class="tense-opts">
-                  ${tq.options.map((opt, optIdx) => {
-                    let cls = 'quiz-opt tense-opt';
-                    if (ans) {
-                      if (optIdx === tq.answer) cls += ' correct';
-                      else if (optIdx === ans.selectedIdx) cls += ' wrong';
-                    }
-                    return `<button class="${cls}" data-tense-id="${tq.id}" data-tense-opt="${optIdx}" ${ans ? 'disabled' : ''}>${escapeHTML(opt)}</button>`;
-                  }).join('')}
+                ${showHint && !ans ? `<div class="tip-box" style="font-size:13px;"><strong>Hint:</strong> ${escapeHTML(tq.hint)}</div>` : ''}
+                <div class="row" style="gap:8px;">
+                  <input type="text" class="input" style="flex:1;min-width:150px;" placeholder="Type the verb tense..." value="${escapeHTML(ans ? ans.typedValue : draft)}" data-tense-type-input="${tq.id}" ${ans ? 'disabled' : ''} autocomplete="off" autocapitalize="none" />
+                  ${!ans ? `
+                    <button class="btn btn-primary btn-sm" data-tense-type-check="${tq.id}">Check</button>
+                    ${!showHint ? `<button class="btn btn-secondary btn-sm" data-tense-type-hint="${tq.id}">Hint</button>` : ''}
+                  ` : ''}
                 </div>
-                ${ans ? `<div class="feedback-box ${ans.isCorrect ? 'ok' : 'bad'}" style="font-size:13.5px;">${escapeHTML(tq.explanation)}</div>` : ''}
+                ${ans ? `
+                  <div class="feedback-box ${ans.isCorrect ? 'ok' : 'bad'}" style="font-size:13.5px;">
+                    <strong>${ans.isCorrect ? `✓ "${escapeHTML(tq.displayAnswer)}"` : `✕ Answer: "${escapeHTML(tq.displayAnswer)}"`}</strong>
+                    <div style="margin-top:3px;">${escapeHTML(tq.explanation)}</div>
+                  </div>
+                ` : ''}
               </article>
             `;
           }).join('')}
@@ -844,6 +814,31 @@ function renderReview() {
           </article>
         `).join('')}
       </div>
+
+      <div class="card" style="margin-top:8px;">
+        <h2 style="margin:0 0 4px;font-size:17px;">10 Similar-Tense Comparisons</h2>
+        <div class="section-sub">Side-by-side reference for the most easily confused B1 → B2 verb tenses.</div>
+      </div>
+      <div class="stack" style="gap:12px;">
+        ${TENSE_COMPARISONS.map(tc => `
+          <article class="card stack" style="gap:10px;">
+            <strong style="font-size:15.5px;">${escapeHTML(tc.title)}</strong>
+            <div class="compare-grid" style="margin:0;">
+              <div class="compare-box compare-tense-a">
+                <span class="compare-label">${escapeHTML(tc.tenseA.name)}</span>
+                <div style="font-size:13px;margin-bottom:5px;">${escapeHTML(tc.tenseA.when)}</div>
+                <div class="tense-comp-ex">“${escapeHTML(tc.tenseA.example)}”</div>
+              </div>
+              <div class="compare-box compare-tense-b">
+                <span class="compare-label">${escapeHTML(tc.tenseB.name)}</span>
+                <div style="font-size:13px;margin-bottom:5px;">${escapeHTML(tc.tenseB.when)}</div>
+                <div class="tense-comp-ex">“${escapeHTML(tc.tenseB.example)}”</div>
+              </div>
+            </div>
+            <div class="tip-box" style="font-size:13px;"><strong>Quick Rule:</strong> ${escapeHTML(tc.tip)}</div>
+          </article>
+        `).join('')}
+      </div>
     `;
   } else {
     // Lexicon
@@ -1217,7 +1212,8 @@ function handleAnswer(val) {
     s.selectedOpt = val;
     isCorrect = val === q.answer;
   } else {
-    isCorrect = checkTypedAnswer(val, q.answerText);
+    const candidates = q.accept || [q.answerText];
+    isCorrect = candidates.some(c => checkTypedAnswer(val, c));
   }
 
   s.lastCorrect = isCorrect;
