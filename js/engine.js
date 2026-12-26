@@ -164,6 +164,35 @@ export function makeWritingQuestion(wq) {
 }
 
 export function makeTenseQuestion(tq, format = 'mcq') {
+  if (tq.kind === 'type_tense') {
+    return {
+      mode: 'typed',
+      type: 'tense',
+      itemId: tq.id,
+      day: tq.day,
+      label: tq.topic,
+      badge: tq.tenseLabel,
+      prompt: tq.prompt,
+      hint: tq.hint,
+      answerText: tq.displayAnswer,
+      explanation: tq.explanation,
+    };
+  }
+  if (tq.kind === 'spot_error') {
+    const indexed = tq.segments.map((text, idx) => ({ text, isCorrect: idx === tq.errorIndex }));
+    return {
+      mode: 'mcq',
+      type: 'tense',
+      itemId: tq.id,
+      day: tq.day,
+      label: tq.topic,
+      badge: tq.tenseLabel,
+      prompt: `${tq.prompt}\n"${tq.segments.join(' ')}"`,
+      options: indexed.map(x => x.text),
+      answer: indexed.findIndex(x => x.isCorrect),
+      explanation: `Fix: "${tq.correction}" — ${tq.explanation}`,
+    };
+  }
   if (format === 'typed') {
     const answerText = tq.options[tq.answer];
     return {

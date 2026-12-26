@@ -708,6 +708,42 @@ button, input, select, textarea {
   padding: 12px;
 }
 
+.spot-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spot-seg {
+  border: 1.5px dashed var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+.spot-seg:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.spot-seg.correct {
+  border-style: solid;
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  font-weight: 700;
+}
+.spot-seg.wrong {
+  border-style: solid;
+  border-color: var(--rose);
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+
 /* Stats Grid */
 .stats-grid {
   display: grid;

@@ -19,7 +19,9 @@ let lexiconType = 'all';         // 'all' | 'vocab' | 'pv'
 let lexiconScope = 'unlocked';   // 'unlocked' | 'all'
 let writingDrafts = {};          // { [day]: string }
 let writingFeedback = {};        // { [day]: { status, notes, modelAnswer } }
-let inlineTenseAnswers = {};     // { [exerciseId]: { selectedIdx, isCorrect } }
+let inlineTenseAnswers = {};     // { [exerciseId]: { selectedIdx, typedValue, isCorrect } }
+let inlineTenseDrafts = {};      // { [exerciseId]: string }
+let inlineTenseHints = {};       // { [exerciseId]: boolean }
 
 // Flashcard session state
 let fcQueue = [];
@@ -326,15 +328,72 @@ function renderToday() {
         </section>
       ` : ''}
 
-      <!-- 5. 2 Daily Verb Tense Exercises -->
+      <!-- 5. 4 Daily Verb Tense Exercises (2 Multiple Choice + Active Conjugation + Spot the Tense Error) -->
       ${tenseList.length > 0 ? `
         <div class="section-head">
           <h2>5 · Daily Verb Tense Exercises</h2>
-          <span class="section-sub">2 quick drills · Mistakes auto-save to Fix Mistakes</span>
+          <span class="section-sub">${tenseList.length} varied drills · Choice, Active Typing & Error Spotting</span>
         </div>
         <section class="study-grid">
           ${tenseList.map((tq, idx) => {
             const ans = inlineTenseAnswers[tq.id];
+            if (tq.kind === 'type_tense') {
+              const draft = inlineTenseDrafts[tq.id] || '';
+              const showHint = Boolean(inlineTenseHints[tq.id]);
+              return `
+                <article class="card stack" style="gap:10px;">
+                  <div class="between">
+                    <span class="pill pill-indigo">Exercise ${idx + 1} · ${escapeHTML(tq.tenseLabel)}</span>
+                    ${ans ? `<span class="pill ${ans.isCorrect ? 'pill-emerald' : 'pill-rose'}">${ans.isCorrect ? '✓ Correct' : '✕ Saved to Mistakes'}</span>` : `<span class="pill pill-muted">Cue: ${escapeHTML(tq.timeCue)}</span>`}
+                  </div>
+                  <p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.45;white-space:pre-line;">${escapeHTML(tq.prompt)}</p>
+                  ${showHint && !ans ? `<div class="tip-box" style="font-size:13px;"><strong>Hint:</strong> ${escapeHTML(tq.hint)}</div>` : ''}
+                  <div class="row" style="gap:8px;">
+                    <input type="text" class="input" style="flex:1;min-width:150px;" placeholder="Type verb tense..." value="${escapeHTML(ans ? ans.typedValue : draft)}" data-tense-type-input="${tq.id}" ${ans ? 'disabled' : ''} autocomplete="off" autocapitalize="none" />
+                    ${!ans ? `
+                      <button class="btn btn-primary btn-sm" data-tense-type-check="${tq.id}">Check</button>
+                      ${!showHint ? `<button class="btn btn-secondary btn-sm" data-tense-type-hint="${tq.id}">Hint</button>` : ''}
+                    ` : ''}
+                  </div>
+                  ${ans ? `
+                    <div class="feedback-box ${ans.isCorrect ? 'ok' : 'bad'}" style="font-size:13.5px;">
+                      <strong>${ans.isCorrect ? `✓ "${escapeHTML(tq.displayAnswer)}"` : `✕ Answer: "${escapeHTML(tq.displayAnswer)}"`}</strong>
+                      <div style="margin-top:3px;">${escapeHTML(tq.explanation)}</div>
+                    </div>
+                  ` : ''}
+                </article>
+              `;
+            }
+
+            if (tq.kind === 'spot_error') {
+              return `
+                <article class="card stack" style="gap:10px;">
+                  <div class="between">
+                    <span class="pill pill-rose">Exercise ${idx + 1} · ${escapeHTML(tq.tenseLabel)}</span>
+                    ${ans ? `<span class="pill ${ans.isCorrect ? 'pill-emerald' : 'pill-rose'}">${ans.isCorrect ? '✓ Spotted!' : '✕ Saved to Mistakes'}</span>` : ''}
+                  </div>
+                  <p style="margin:0;font-size:14px;color:var(--text-muted);">${escapeHTML(tq.prompt)}</p>
+                  <div class="spot-segments">
+                    ${tq.segments.map((seg, segIdx) => {
+                      let cls = 'spot-seg';
+                      if (ans) {
+                        if (segIdx === tq.errorIndex) cls += ' correct';
+                        else if (segIdx === ans.selectedIdx) cls += ' wrong';
+                      }
+                      return `<button class="${cls}" data-spot-id="${tq.id}" data-spot-idx="${segIdx}" ${ans ? 'disabled' : ''}>${escapeHTML(seg)}</button>`;
+                    }).join('')}
+                  </div>
+                  ${ans ? `
+                    <div class="feedback-box ${ans.isCorrect ? 'ok' : 'bad'}" style="font-size:13.5px;">
+                      <strong>Fix:</strong> “${escapeHTML(tq.correction)}”
+                      <div style="margin-top:3px;">${escapeHTML(tq.explanation)}</div>
+                    </div>
+                  ` : ''}
+                </article>
+              `;
+            }
+
+            // Default: Multiple Choice (Exercises 1 & 2)
             return `
               <article class="card stack" style="gap:10px;">
                 <div class="between">
@@ -1284,6 +1343,64 @@ function bindViewEvents() {
           day: tq.day,
           label: tq.topic,
         });
+      }
+      render();
+    };
+  });
+
+  // Exercise 3: Active Conjugation (type-the-tense)
+  $$('[data-tense-type-input]', root).forEach(inp => {
+    const tId = inp.dataset.tenseTypeInput;
+    inp.oninput = e => { inlineTenseDrafts[tId] = e.target.value; };
+    inp.onkeydown = e => {
+      if (e.key === 'Enter') {
+        const checkBtn = root.querySelector(`[data-tense-type-check="${tId}"]`);
+        if (checkBtn) checkBtn.click();
+      }
+    };
+  });
+  $$('[data-tense-type-hint]', root).forEach(btn => {
+    btn.onclick = () => {
+      inlineTenseHints[btn.dataset.tenseTypeHint] = true;
+      render();
+    };
+  });
+  $$('[data-tense-type-check]', root).forEach(btn => {
+    btn.onclick = () => {
+      const tId = btn.dataset.tenseTypeCheck;
+      const dayData = DAY_MAP[state.viewingDay];
+      const tq = (dayData.tenseExercises || []).find(t => t.id === tId);
+      if (!tq || inlineTenseAnswers[tId]) return;
+      const raw = (inlineTenseDrafts[tId] || '').trim();
+      if (!raw) { showToast('Type your verb tense first.'); return; }
+      const norm = s => s.toLowerCase().trim().replace(/\s+/g, ' ');
+      const isCorrect = (tq.accept || [tq.displayAnswer]).some(a => norm(a) === norm(raw));
+      inlineTenseAnswers[tId] = { typedValue: raw, isCorrect };
+      const mKey = `tense:${tq.id}`;
+      if (isCorrect) {
+        if (state.mistakes[mKey]?.status === 'active') recordMistakeSuccess(state, mKey);
+      } else {
+        recordMistake(state, { type: 'tense', itemId: tq.id, day: tq.day, label: tq.topic });
+      }
+      render();
+    };
+  });
+
+  // Exercise 4: Spot the Tense Error (tap faulty segment)
+  $$('[data-spot-id]', root).forEach(btn => {
+    btn.onclick = () => {
+      const tId = btn.dataset.spotId;
+      const segIdx = Number(btn.dataset.spotIdx);
+      const dayData = DAY_MAP[state.viewingDay];
+      const tq = (dayData.tenseExercises || []).find(t => t.id === tId);
+      if (!tq || inlineTenseAnswers[tId]) return;
+      const isCorrect = segIdx === tq.errorIndex;
+      inlineTenseAnswers[tId] = { selectedIdx: segIdx, isCorrect };
+      const mKey = `tense:${tq.id}`;
+      if (isCorrect) {
+        if (state.mistakes[mKey]?.status === 'active') recordMistakeSuccess(state, mKey);
+      } else {
+        recordMistake(state, { type: 'tense', itemId: tq.id, day: tq.day, label: tq.topic });
       }
       render();
     };

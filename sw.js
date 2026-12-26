@@ -1,5 +1,5 @@
 // Fluency60 Offline Service Worker (Network-first when online, full cache offline)
-const CACHE_NAME = 'fluency60-b1b2-v5';
+const CACHE_NAME = 'fluency60-b1b2-v6';
 const ASSETS = [
   './',
   './index.html',
